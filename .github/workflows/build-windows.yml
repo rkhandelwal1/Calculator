@@ -1,0 +1,36 @@
+name: Build Windows Calculator EXE
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Build custom JLink runtime
+        run: mvn clean javafx:jlink
+
+      - name: Package Windows App (.exe)
+        run: jpackage --type app-image --name "JavaCalculator" --runtime-image target/calculator-runtime --module com.calculator/com.calculator.CalculatorApp --dest target/dist
+
+      - name: Zip Windows Application
+        shell: pwsh
+        run: Compress-Archive -Path target/dist/JavaCalculator -DestinationPath JavaCalculator-Windows.zip
+
+      - name: Upload Windows EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JavaCalculator-Windows
+          path: JavaCalculator-Windows.zip
