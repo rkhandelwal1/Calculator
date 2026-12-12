@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "CalculatorApp",
+      "request": "launch",
+      "mainClass": "com.calculator/com.calculator.CalculatorApp",
+      "projectName": "com.calculator-windows-calculator"
+    },
+    {
+      "type": "java",
+      "name": "Calculator",
+      "request": "launch",
+      "mainClass": "com.calculator.CalculatorApp",
+      "projectName": "windows-calculator"
+    }
+  ]
+}
