@@ -37,6 +37,66 @@
                     <launcher>calculator</launcher>
                     <jlinkImageName>calculator-runtime</jlinkImageName>
                 </configuration>
+                <executions>
+                    <execution>
+                        <id>build-runtime-image</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>jlink</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>remove-previous-app-image</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <delete dir="${project.build.directory}/calculator-runtime" quiet="true"/>
+                                <delete dir="${project.build.directory}/dist/JavaCalculator" quiet="true"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+                    <execution>
+                        <id>package-windows-app</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/jpackage</executable>
+                            <arguments>
+                                <argument>--type</argument>
+                                <argument>app-image</argument>
+                                <argument>--name</argument>
+                                <argument>JavaCalculator</argument>
+                                <argument>--icon</argument>
+                                <argument>${project.basedir}/src/main/jpackage/calculator.ico</argument>
+                                <argument>--runtime-image</argument>
+                                <argument>${project.build.directory}/calculator-runtime</argument>
+                                <argument>--module</argument>
+                                <argument>com.calculator/com.calculator.CalculatorApp</argument>
+                                <argument>--dest</argument>
+                                <argument>${project.build.directory}/dist</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

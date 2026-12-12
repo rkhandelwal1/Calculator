@@ -6,6 +6,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
@@ -79,6 +80,10 @@ public class CalculatorApp extends Application {
         attachKeyboardControls(scene);
 
         stage.setTitle("Calculator");
+        var iconStream = CalculatorApp.class.getResourceAsStream("/icons/calculator.png");
+        if (iconStream != null) {
+            stage.getIcons().add(new Image(iconStream));
+        }
         stage.setMinWidth(300);
         stage.setMinHeight(500);
         stage.setScene(scene);

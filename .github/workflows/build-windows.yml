@@ -19,11 +19,8 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Build custom JLink runtime
-        run: mvn clean javafx:jlink
-
-      - name: Package Windows App (.exe)
-        run: jpackage --type app-image --name "JavaCalculator" --runtime-image target/calculator-runtime --module com.calculator/com.calculator.CalculatorApp --dest target/dist
+      - name: Build Windows app from latest sources
+        run: mvn -B clean install
 
       - name: Zip Windows Application
         shell: pwsh
