@@ -13,6 +13,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 import java.math.BigDecimal;
+import java.math.MathContext;
 import java.math.RoundingMode;
 
 public class CalculatorApp extends Application {
@@ -23,6 +24,7 @@ public class CalculatorApp extends Application {
     private BigDecimal storedValue = null;
     private String pendingOperator = "";
     private boolean startNewInput = true;
+    private boolean unaryResultReady = false;
     private boolean errorState = false;
 
     @Override
@@ -33,9 +35,9 @@ public class CalculatorApp extends Application {
         expressionLabel.setAlignment(Pos.CENTER_RIGHT);
 
         displayLabel = new Label("0");
-        displayLabel.setStyle("-fx-text-fill: #ffffff; -fx-font-size: 40px; -fx-font-weight: bold;");
         displayLabel.setMaxWidth(Double.MAX_VALUE);
         displayLabel.setAlignment(Pos.CENTER_RIGHT);
+        updateDisplay("0");
 
         VBox displayBox = new VBox(4, expressionLabel, displayLabel);
         displayBox.setPadding(new Insets(16, 12, 12, 12));
@@ -46,11 +48,11 @@ public class CalculatorApp extends Application {
         VBox.setVgrow(grid, Priority.ALWAYS);
 
         String[][] keys = {
-            {"C", "⌫", "%", "÷"},
-            {"7", "8", "9", "×"},
-            {"4", "5", "6", "-"},
-            {"1", "2", "3", "+"},
-            {"+/-", "0", ".", "="}
+            {"C", "⌫", "√", "%"},
+            {"7", "8", "9", "÷"},
+            {"4", "5", "6", "×"},
+            {"1", "2", "3", "-"},
+            {"+/-", "0", ".", "+"}
         };
 
         for (int row = 0; row < keys.length; row++) {
@@ -63,16 +65,22 @@ public class CalculatorApp extends Application {
             }
         }
 
+        Button equals = createButton("=");
+        GridPane.setColumnSpan(equals, 4);
+        GridPane.setHgrow(equals, Priority.ALWAYS);
+        GridPane.setVgrow(equals, Priority.ALWAYS);
+        grid.add(equals, 0, keys.length);
+
         VBox root = new VBox(8, displayBox, grid);
         root.setPadding(new Insets(12));
         root.setStyle("-fx-background-color: #202020;");
 
-        Scene scene = new Scene(root, 330, 480);
+        Scene scene = new Scene(root, 330, 540);
         attachKeyboardControls(scene);
 
         stage.setTitle("Calculator");
         stage.setMinWidth(300);
-        stage.setMinHeight(430);
+        stage.setMinHeight(500);
         stage.setScene(scene);
         stage.show();
     }
@@ -123,6 +131,7 @@ public class CalculatorApp extends Application {
                 case "/" -> handleOperator("÷");
                 case "%" -> handlePercent();
                 case "=" -> handleEquals();
+                case "r", "R" -> handleSquareRoot();
                 default -> { }
             }
         });
@@ -138,32 +147,35 @@ public class CalculatorApp extends Application {
             case "⌫" -> handleBackspace();
             case "+/-" -> handleToggleSign();
             case "%" -> handlePercent();
+            case "√" -> handleSquareRoot();
             default -> { }
         }
     }
 
     private void handleDigit(String digit) {
         if (errorState) clearAll();
+        unaryResultReady = false;
         if (startNewInput) {
-            displayLabel.setText(digit);
+            updateDisplay(digit);
             startNewInput = false;
         } else {
             String current = displayLabel.getText();
             if (current.equals("0")) {
-                displayLabel.setText(digit);
+                updateDisplay(digit);
             } else if (current.length() < 16) {
-                displayLabel.setText(current + digit);
+                updateDisplay(current + digit);
             }
         }
     }
 
     private void handleDecimal() {
         if (errorState) clearAll();
+        unaryResultReady = false;
         if (startNewInput) {
-            displayLabel.setText("0.");
+            updateDisplay("0.");
             startNewInput = false;
         } else if (!displayLabel.getText().contains(".")) {
-            displayLabel.setText(displayLabel.getText() + ".");
+            updateDisplay(displayLabel.getText() + ".");
         }
     }
 
@@ -171,10 +183,10 @@ public class CalculatorApp extends Application {
         if (errorState) return;
         BigDecimal current = new BigDecimal(displayLabel.getText());
 
-        if (storedValue != null && !pendingOperator.isEmpty() && !startNewInput) {
+        if (storedValue != null && !pendingOperator.isEmpty() && (!startNewInput || unaryResultReady)) {
             storedValue = compute(storedValue, current, pendingOperator);
             if (errorState) return;
-            displayLabel.setText(formatNumber(storedValue));
+            updateDisplay(formatNumber(storedValue));
         } else {
             storedValue = current;
         }
@@ -182,6 +194,7 @@ public class CalculatorApp extends Application {
         pendingOperator = operator;
         expressionLabel.setText(formatNumber(storedValue) + " " + operator);
         startNewInput = true;
+        unaryResultReady = false;
     }
 
     private void handleEquals() {
@@ -195,10 +208,11 @@ public class CalculatorApp extends Application {
         if (errorState) return;
 
         expressionLabel.setText(leftText + " " + pendingOperator + " " + rightText + " =");
-        displayLabel.setText(formatNumber(result));
+        updateDisplay(formatNumber(result));
         storedValue = null;
         pendingOperator = "";
         startNewInput = true;
+        unaryResultReady = false;
     }
 
     private BigDecimal compute(BigDecimal a, BigDecimal b, String operator) {
@@ -209,7 +223,7 @@ public class CalculatorApp extends Application {
             case "÷" -> {
                 if (b.compareTo(BigDecimal.ZERO) == 0) {
                     errorState = true;
-                    displayLabel.setText("Cannot divide by 0");
+                    updateDisplay("Cannot divide by 0");
                     expressionLabel.setText("");
                     yield BigDecimal.ZERO;
                 }
@@ -226,12 +240,13 @@ public class CalculatorApp extends Application {
         }
         if (startNewInput) return;
 
+        unaryResultReady = false;
         String text = displayLabel.getText();
         if (text.length() <= 1 || (text.length() == 2 && text.startsWith("-"))) {
-            displayLabel.setText("0");
+            updateDisplay("0");
             startNewInput = true;
         } else {
-            displayLabel.setText(text.substring(0, text.length() - 1));
+            updateDisplay(text.substring(0, text.length() - 1));
         }
     }
 
@@ -239,7 +254,7 @@ public class CalculatorApp extends Application {
         if (errorState) return;
         BigDecimal current = new BigDecimal(displayLabel.getText());
         if (current.compareTo(BigDecimal.ZERO) != 0) {
-            displayLabel.setText(formatNumber(current.negate()));
+            updateDisplay(formatNumber(current.negate()));
         }
     }
 
@@ -247,17 +262,56 @@ public class CalculatorApp extends Application {
         if (errorState) return;
         BigDecimal current = new BigDecimal(displayLabel.getText());
         BigDecimal percent = current.divide(BigDecimal.valueOf(100), 10, RoundingMode.HALF_UP);
-        displayLabel.setText(formatNumber(percent));
+        updateDisplay(formatNumber(percent));
         startNewInput = true;
+        unaryResultReady = true;
+    }
+
+    private void handleSquareRoot() {
+        if (errorState) return;
+        BigDecimal current = new BigDecimal(displayLabel.getText());
+        if (current.compareTo(BigDecimal.ZERO) < 0) {
+            errorState = true;
+            updateDisplay("Invalid input");
+            expressionLabel.setText("");
+            return;
+        }
+
+        BigDecimal result = squareRoot(current);
+        if (pendingOperator.isEmpty()) {
+            expressionLabel.setText("√(" + formatNumber(current) + ")");
+        } else {
+            expressionLabel.setText(formatNumber(storedValue) + " " + pendingOperator + " √(" + formatNumber(current) + ")");
+        }
+        updateDisplay(formatNumber(result));
+        startNewInput = true;
+        unaryResultReady = true;
+    }
+
+    private BigDecimal squareRoot(BigDecimal value) {
+        if (value.compareTo(BigDecimal.ZERO) == 0) {
+            return BigDecimal.ZERO;
+        }
+        return value.sqrt(new MathContext(15, RoundingMode.HALF_UP))
+            .setScale(10, RoundingMode.HALF_UP);
     }
 
     private void clearAll() {
         storedValue = null;
         pendingOperator = "";
         startNewInput = true;
+        unaryResultReady = false;
         errorState = false;
-        displayLabel.setText("0");
+        updateDisplay("0");
         expressionLabel.setText("");
+    }
+
+    private void updateDisplay(String text) {
+        int fontSize = text.length() > 14 ? 24 : (text.length() > 10 ? 30 : 40);
+        displayLabel.setStyle(
+            "-fx-text-fill: #ffffff; -fx-font-size: " + fontSize + "px; -fx-font-weight: bold;"
+        );
+        displayLabel.setText(text);
     }
 
     private String formatNumber(BigDecimal value) {
